@@ -1,0 +1,5 @@
+﻿critere,valeur,exigence,ok
+R sur le bloc de contrôle,0.9370296260404466,>= 0.9,True
+RMSE,0.07097890101022454,<= 0.08,True
+Gain RMSE vs linéaire,1.8178154303616394,>= 1.05,True
+|biais| / écart-type de y,0.05862234734012358,<= 0.2,True

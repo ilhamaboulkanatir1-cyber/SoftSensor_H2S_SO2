@@ -1,0 +1,4 @@
+﻿Detecteur,Precision,Rappel,Signales
+Règle 3 sigma,0.96,1.0,25
+Hampel global,0.5,1.0,48
+Hampel glissant,1.0,1.0,24

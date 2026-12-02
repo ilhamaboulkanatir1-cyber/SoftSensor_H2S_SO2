@@ -1,0 +1,4 @@
+﻿Facteur_h,Seuil_h,Fausse_alarme,Derive_detectee,Delai_detection
+0.5,74.77620225032622,False,True,107
+1.0,149.55240450065244,False,True,144
+2.0,299.1048090013049,False,True,219

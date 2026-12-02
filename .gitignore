@@ -1,0 +1,14 @@
+﻿# Environnement virtuel
+.venv/
+
+# Fichiers Python temporaires
+__pycache__/
+*.py[cod]
+
+# Fichiers temporaires
+*.log
+.DS_Store
+Thumbs.db
+
+# Configuration locale
+.env

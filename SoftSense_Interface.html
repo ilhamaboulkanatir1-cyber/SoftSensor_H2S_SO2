@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SoftSense | H₂S & SO₂ Monitoring</title>
+
+<style>
+:root{
+  --bg:#081321;--panel:#101f31;--panel2:#14263a;
+  --line:rgba(160,190,220,.12);--text:#edf5ff;
+  --muted:#8da2b9;--cyan:#42d6e8;--blue:#649cff;
+  --green:#48d6a1;--orange:#ffbd69;--red:#ff7185;
+  --shadow:0 18px 45px rgba(0,0,0,.22);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:radial-gradient(circle at 75% -10%,#173b58 0,transparent 35%),var(--bg);
+  color:var(--text);
+  font-family:Inter,Segoe UI,Arial,sans-serif
+}
+.app{display:flex;min-height:100vh}
+.sidebar{
+  width:248px;padding:28px 18px;background:rgba(7,17,29,.88);
+  border-right:1px solid var(--line);display:flex;flex-direction:column
+}
+.brand{display:flex;align-items:center;gap:12px;padding:0 10px 32px}
+.logo{
+  width:40px;height:40px;border-radius:13px;
+  background:linear-gradient(135deg,var(--cyan),#477dff);
+  display:grid;place-items:center;color:#061522;
+  font-weight:900;font-size:19px;box-shadow:0 8px 24px #42d6e833
+}
+.brand strong{font-size:17px;letter-spacing:.3px}
+.brand small{
+  display:block;color:var(--muted);font-size:10px;
+  letter-spacing:1.6px;margin-top:3px
+}
+.nav-label{
+  color:#617890;font-size:10px;letter-spacing:1.8px;
+  font-weight:700;padding:10px 12px
+}
+.nav a{
+  display:flex;align-items:center;gap:12px;padding:12px 13px;
+  margin:4px 0;border-radius:11px;color:#9db0c5;
+  text-decoration:none;font-size:13px;transition:.2s
+}
+.nav a.active,.nav a:hover{
+  background:linear-gradient(90deg,#16374b,#14283d);color:#fff
+}
+.nav a.active{box-shadow:inset 3px 0 var(--cyan)}
+.nav .ico{width:19px;text-align:center;font-size:16px}
+.side-bottom{
+  margin-top:auto;padding:16px 12px;border:1px solid var(--line);
+  border-radius:14px;background:#0e1d2c
+}
+.side-bottom small{color:var(--muted);font-size:11px}
+.status{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:12px}
+.dot{
+  width:7px;height:7px;background:var(--green);border-radius:50%;
+  box-shadow:0 0 12px #48d6a1
+}
+.main{
+  flex:1;padding:30px 36px;max-width:1600px;
+  margin:auto;width:calc(100% - 248px)
+}
+.topbar{
+  display:flex;justify-content:space-between;align-items:center;margin-bottom:30px
+}
+.eyebrow{
+  color:var(--cyan);font-size:10px;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase
+}
+.topbar h1{font-size:26px;margin:7px 0 0;letter-spacing:-.5px}
+.top-actions{display:flex;align-items:center;gap:12px}
+.date{
+  color:var(--muted);font-size:12px;padding:10px 13px;
+  border:1px solid var(--line);border-radius:10px;background:#102034
+}
+.pill{
+  font-size:11px;color:var(--green);border:1px solid #48d6a144;
+  background:#48d6a111;padding:8px 12px;border-radius:20px
+}
+.notice{
+  display:flex;align-items:center;gap:12px;padding:13px 16px;
+  background:#132b3a;border:1px solid #42d6e833;
+  border-radius:12px;color:#b8d5e4;font-size:12px;margin-bottom:23px
+}
+.notice b{color:var(--cyan)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.card{
+  background:linear-gradient(145deg,rgba(20,38,58,.98),rgba(13,28,44,.98));
+  border:1px solid var(--line);border-radius:17px;padding:19px;
+  box-shadow:var(--shadow)
+}
+.metric-head{
+  display:flex;justify-content:space-between;align-items:center;
+  color:var(--muted);font-size:12px
+}
+.metric-icon{
+  width:32px;height:32px;border-radius:10px;display:grid;
+  place-items:center;background:#42d6e817;color:var(--cyan);font-weight:700
+}
+.metric-value{font-size:27px;font-weight:700;margin:15px 0 5px;letter-spacing:-.8px}
+.metric-foot{font-size:11px;color:var(--muted)}
+.section-title{
+  display:flex;justify-content:space-between;align-items:end;margin:29px 0 14px
+}
+.section-title h2{font-size:16px;margin:0}
+.section-title p{font-size:11px;color:var(--muted);margin:5px 0 0}
+.monitor-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.gas-card{padding:21px;position:relative;overflow:hidden}
+.gas-card:after{
+  content:"";position:absolute;width:150px;height:150px;
+  border-radius:50%;right:-55px;top:-65px;background:var(--glow);
+  filter:blur(55px);opacity:.13
+}
+.gas-top{
+  display:flex;justify-content:space-between;align-items:center;
+  position:relative;z-index:1
+}
+.gas-name{font-size:13px;color:var(--muted)}
+.gas-name strong{
+  font-size:21px;color:var(--text);display:block;margin-bottom:4px
+}
+.live-tag{
+  font-size:10px;color:var(--green);background:#48d6a114;
+  padding:6px 9px;border-radius:20px
+}
+.gas-reading{
+  display:flex;align-items:baseline;gap:8px;
+  margin:24px 0 4px;position:relative;z-index:1
+}
+.gas-reading strong{font-size:38px;letter-spacing:-1.5px}
+.gas-reading span{color:var(--muted);font-size:12px}
+.gas-sub{font-size:11px;color:var(--muted)}
+.chart{height:105px;margin-top:16px;position:relative;z-index:1}
+.chart svg{width:100%;height:100%;overflow:visible}
+.chart .gridline{stroke:#8197ae;stroke-opacity:.13;stroke-dasharray:3 5}
+.chart .area{opacity:.13}
+.chart .line{
+  fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round
+}
+.bottom-grid{
+  display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-top:17px
+}
+.form-card h3,.info-card h3{font-size:14px;margin:0 0 6px}
+.subtext{font-size:11px;color:var(--muted);margin:0 0 18px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.field label{display:block;color:#a8bbce;font-size:11px;margin-bottom:7px}
+.field input{
+  width:100%;background:#091827;border:1px solid #263b50;
+  border-radius:9px;padding:11px 12px;color:#f0f7ff;
+  font-size:12px;outline:none
+}
+.field input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #42d6e817}
+.btn{
+  margin-top:16px;border:0;border-radius:9px;padding:12px 17px;
+  background:linear-gradient(100deg,#42d6e8,#609bff);
+  color:#061522;font-weight:800;font-size:12px;cursor:pointer
+}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn:disabled{opacity:.6;cursor:wait}
+.result{
+  display:none;margin-top:14px;padding:12px;border:1px solid #42d6e833;
+  background:#42d6e80d;border-radius:10px;color:#bfeaf0;
+  font-size:11px;line-height:1.6
+}
+.info-list{display:grid;gap:12px}
+.info-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding-bottom:11px;border-bottom:1px solid var(--line);font-size:12px
+}
+.info-row:last-child{border:0;padding:0}
+.info-row span:first-child{color:var(--muted)}
+.tag{
+  font-size:10px;padding:5px 8px;border-radius:6px;
+  background:#48d6a114;color:var(--green)
+}
+.footer{
+  margin-top:25px;color:#617890;font-size:10px;
+  display:flex;justify-content:space-between
+}
+@media(max-width:1100px){
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .main{padding:25px}.sidebar{width:215px}
+}
+@media(max-width:760px){
+  .app{display:block}
+  .sidebar{
+    width:100%;padding:15px;display:block;
+    border-right:0;border-bottom:1px solid var(--line)
+  }
+  .brand{padding:0 5px 12px}
+  .nav{display:flex;overflow:auto}
+  .nav-label,.side-bottom{display:none}
+  .nav a{white-space:nowrap;padding:9px}
+  .main{width:100%;padding:20px 15px}
+  .topbar{align-items:flex-start;gap:12px}
+  .topbar h1{font-size:21px}
+  .date{display:none}
+  .monitor-grid,.bottom-grid{grid-template-columns:1fr}
+  .grid{gap:10px}.card{padding:15px}
+  .metric-value{font-size:23px}
+}
+@media(max-width:420px){
+  .grid{grid-template-columns:1fr 1fr}
+  .form-grid{grid-template-columns:1fr}
+  .top-actions .pill{display:none}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">S</div>
+      <div>
+        <strong>SoftSense</strong>
+        <small>PROCESS INTELLIGENCE</small>
+      </div>
+    </div>
+
+    <div class="nav-label">MENU PRINCIPAL</div>
+
+    <nav class="nav">
+      <a class="active" href="#dashboard"><span class="ico">▦</span>Dashboard</a>
+      <a href="#monitoring"><span class="ico">◉</span>Surveillance des gaz</a>
+      <a href="#prediction"><span class="ico">⌁</span>Prédiction</a>
+      <a href="#supervision"><span class="ico">⌘</span>Supervision</a>
+    </nav>
+
+    <div class="side-bottom">
+      <small>ÉTAT DU SYSTÈME</small>
+      <div class="status">
+        <span class="dot"></span>
+        <span id="backendStatus">Vérification...</span>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main" id="dashboard">
+
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">SMART SENSORS · SRU</div>
+        <h1>Tableau de bord</h1>
+      </div>
+      <div class="top-actions">
+        <span class="pill">● Système opérationnel</span>
+        <span class="date" id="clock">--/--/---- · --:--</span>
+      </div>
+    </header>
+
+    <div class="notice">
+      <span>ⓘ</span>
+      <span>
+        <b>Soft Sensor H₂S / SO₂</b> — Cette interface présente les estimations
+        du modèle logiciel. Elle ne remplace pas un analyseur physique.
+      </span>
+    </div>
+
+    <section class="grid">
+
+      <div class="card">
+        <div class="metric-head">Procédé <span class="metric-icon">⌁</span></div>
+        <div class="metric-value" style="font-size:20px">SRU</div>
+        <div class="metric-foot">Récupération du soufre</div>
+      </div>
+
+      <div class="card">
+        <div class="metric-head">Variables d'entrée <span class="metric-icon">▤</span></div>
+        <div class="metric-value">05</div>
+        <div class="metric-foot">Débits de gaz et d'air</div>
+      </div>
+
+      <div class="card">
+        <div class="metric-head">Sorties estimées <span class="metric-icon">◎</span></div>
+        <div class="metric-value">02</div>
+        <div class="metric-foot">H₂S et SO₂</div>
+      </div>
+
+      <div class="card">
+        <div class="metric-head">Échantillonnage <span class="metric-icon">◷</span></div>
+        <div class="metric-value">1 min</div>
+        <div class="metric-foot">Période du procédé</div>
+      </div>
+
+    </section>
+
+    <div class="section-title" id="monitoring">
+      <div>
+        <h2>Surveillance des concentrations</h2>
+        <p>Visualisation des deux sorties du capteur logiciel</p>
+      </div>
+    </div>
+
+    <section class="monitor-grid">
+
+      <div class="card gas-card" style="--glow:#42d6e8">
+        <div class="gas-top">
+          <div class="gas-name">
+            <strong>H₂S</strong>
+            Sulfure d'hydrogène
+          </div>
+          <span class="live-tag">EN ATTENTE</span>
+        </div>
+
+        <div class="gas-reading">
+          <strong id="h2sValue">—</strong>
+          <span>% mol</span>
+        </div>
+
+        <div class="gas-sub">Dernière valeur estimée par le modèle</div>
+
+        <div class="chart">
+          <svg id="h2sChart" viewBox="0 0 500 105" preserveAspectRatio="none">
+            <path class="gridline" d="M0 20H500 M0 52H500 M0 84H500"/>
+            <path class="area" fill="#42d6e8"
+              d="M0 76 C35 72 45 35 80 48 S130 83 165 58 S215 28 250 43 S300 73 335 48 S385 30 420 44 S470 68 500 31 L500 105 L0 105Z"/>
+            <path class="line" stroke="#42d6e8"
+              d="M0 76 C35 72 45 35 80 48 S130 83 165 58 S215 28 250 43 S300 73 335 48 S385 30 420 44 S470 68 500 31"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="card gas-card" style="--glow:#649cff">
+        <div class="gas-top">
+          <div class="gas-name">
+            <strong>SO₂</strong>
+            Dioxyde de soufre
+          </div>
+          <span class="live-tag">EN ATTENTE</span>
+        </div>
+
+        <div class="gas-reading">
+          <strong id="so2Value">—</strong>
+          <span>% mol</span>
+        </div>
+
+        <div class="gas-sub">Dernière valeur estimée par le modèle</div>
+
+        <div class="chart">
+          <svg id="so2Chart" viewBox="0 0 500 105" preserveAspectRatio="none">
+            <path class="gridline" d="M0 20H500 M0 52H500 M0 84H500"/>
+            <path class="area" fill="#649cff"
+              d="M0 63 C40 54 50 70 85 59 S130 35 165 47 S215 80 250 62 S300 31 335 48 S385 76 420 55 S470 38 500 46 L500 105 L0 105Z"/>
+            <path class="line" stroke="#649cff"
+              d="M0 63 C40 54 50 70 85 59 S130 35 165 47 S215 80 250 62 S300 31 335 48 S385 76 420 55 S470 38 500 46"/>
+          </svg>
+        </div>
+      </div>
+
+    </section>
+
+    <section class="bottom-grid">
+
+      <div class="card form-card" id="prediction">
+        <h3>Simulation d'une prédiction</h3>
+        <p class="subtext">Saisissez les cinq variables d'entrée du procédé SRU.</p>
+
+        <div class="form-grid">
+
+          <div class="field">
+            <label for="mea">MEA_GAS</label>
+            <input id="mea" type="number" step="any" placeholder="Valeur du débit">
+          </div>
+
+          <div class="field">
+            <label for="airmea">AIR_MEA</label>
+            <input id="airmea" type="number" step="any" placeholder="Valeur du débit">
+          </div>
+
+          <div class="field">
+            <label for="airmea2">AIR_MEA_2</label>
+            <input id="airmea2" type="number" step="any" placeholder="Valeur du débit">
+          </div>
+
+          <div class="field">
+            <label for="sws">SWS_GAS_TOT</label>
+            <input id="sws" type="number" step="any" placeholder="Valeur du débit">
+          </div>
+
+          <div class="field">
+            <label for="airsws">AIR_SWS_TOT</label>
+            <input id="airsws" type="number" step="any" placeholder="Valeur du débit">
+          </div>
+
+        </div>
+
+        <button class="btn" id="predictButton" onclick="previewPrediction()">
+          Préparer la prédiction →
+        </button>
+
+        <div class="result" id="result"></div>
+      </div>
+
+      <div class="card info-card" id="supervision">
+        <h3>Informations du système</h3>
+        <p class="subtext">Architecture du capteur logiciel</p>
+
+        <div class="info-list">
+          <div class="info-row">
+            <span>Procédé</span>
+            <b>Récupération du soufre</b>
+          </div>
+
+          <div class="info-row">
+            <span>Modèle principal</span>
+            <b>MLP</b>
+          </div>
+
+          <div class="info-row">
+            <span>Modèle de référence</span>
+            <b>Linéaire</b>
+          </div>
+
+          <div class="info-row">
+            <span>Variables d'entrée</span>
+            <b>5 débits</b>
+          </div>
+
+          <div class="info-row">
+            <span>Sorties</span>
+            <b>H₂S · SO₂</b>
+          </div>
+
+          <div class="info-row">
+            <span>Connexion aux modèles</span>
+            <span class="tag" id="modelStatus">Vérification...</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <footer class="footer">
+      <span>SoftSense · Projet Soft Sensor H₂S / SO₂</span>
+      <span>Prototype front-end HTML · CSS · JavaScript</span>
+    </footer>
+
+  </main>
+</div>
+
+<script>
+
+// ==========================================
+// 1. Horloge
+// ==========================================
+
+function updateClock() {
+    const d = new Date();
+
+    document.getElementById("clock").textContent =
+        d.toLocaleDateString("fr-FR") + " · " +
+        d.toLocaleTimeString("fr-FR", {
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+}
+
+updateClock();
+setInterval(updateClock, 30000);
+
+
+// ==========================================
+// 2. Configuration API
+// ==========================================
+
+const API_URL = "http://127.0.0.1:5000";
+
+
+// ==========================================
+// 3. Vérification connexion Flask
+// ==========================================
+
+async function verifierConnexion() {
+
+    const backendStatus = document.getElementById("backendStatus");
+    const modelStatus = document.getElementById("modelStatus");
+
+    try {
+
+        const response = await fetch(API_URL + "/api/status");
+        if (!response.ok) throw new Error("API indisponible");
+
+        const data = await response.json();
+
+        backendStatus.textContent = "Backend connecté";
+        modelStatus.textContent = "Connecté";
+
+        console.log("Connexion Flask :", data);
+
+    } catch (error) {
+
+        backendStatus.textContent = "Backend déconnecté";
+        modelStatus.textContent = "Déconnecté";
+
+        console.error("Erreur connexion :", error);
+    }
+}
+
+
+// ==========================================
+// 4. Mise à jour des graphiques
+// ==========================================
+
+function actualiserGraphique(id, valeurs) {
+
+    const svg = document.getElementById(id);
+
+    if (!svg || valeurs.length === 0) return;
+
+    const ligne = svg.querySelector(".line");
+    const aire = svg.querySelector(".area");
+
+    if (!ligne || !aire) return;
+
+    const min = Math.min(...valeurs);
+    const max = Math.max(...valeurs);
+
+    // Éviter une division par zéro
+    const marge = (max - min) || Math.abs(max) * 0.05 || 1;
+
+    const points = valeurs.map((valeur, index) => {
+
+        const x = valeurs.length === 1
+            ? 250
+            : index * 500 / (valeurs.length - 1);
+
+        const y = 90 - ((valeur - min) / marge) * 70;
+
+        return `${x},${y}`;
+    });
+
+    let chemin;
+
+    if (points.length === 1) {
+
+        const y = points[0].split(",")[1];
+        chemin = `M 0,${y} L 500,${y}`;
+
+    } else {
+
+        chemin = "M " + points.join(" L ");
+    }
+
+    ligne.setAttribute("d", chemin);
+
+    aire.setAttribute(
+        "d",
+        chemin + " L 500 105 L 0 105 Z"
+    );
+}
+
+
+// ==========================================
+// 5. Récupération de l'historique
+// ==========================================
+
+async function chargerHistorique() {
+
+    try {
+
+        const response = await fetch(API_URL + "/api/history");
+
+        if (!response.ok) {
+            throw new Error("Impossible de récupérer l'historique");
+        }
+
+        const data = await response.json();
+        const predictions = data.predictions || [];
+
+        if (predictions.length === 0) return;
+
+        // Dernière prédiction
+        const derniere = predictions[predictions.length - 1];
+
+        // Afficher les dernières valeurs
+        document.getElementById("h2sValue").textContent =
+            Number(derniere.H2S).toFixed(5);
+
+        document.getElementById("so2Value").textContent =
+            Number(derniere.SO2).toFixed(5);
+
+        // Actualiser les deux graphiques
+        actualiserGraphique(
+            "h2sChart",
+            predictions.map(p => Number(p.H2S))
+        );
+
+        actualiserGraphique(
+            "so2Chart",
+            predictions.map(p => Number(p.SO2))
+        );
+
+        // Modifier les indicateurs
+        document.querySelectorAll(".live-tag").forEach(tag => {
+            tag.textContent = "MODELE ACTIF";
+        });
+
+    } catch (error) {
+
+        console.error("Erreur historique :", error);
+    }
+}
+
+
+// ==========================================
+// 6. Prédiction H2S / SO2
+// ==========================================
+
+async function previewPrediction() {
+
+    const ids = [
+        "mea",
+        "airmea",
+        "airmea2",
+        "sws",
+        "airsws"
+    ];
+
+    const variables = [
+        "MEA_GAS",
+        "AIR_MEA",
+        "AIR_MEA_2",
+        "SWS_GAS_TOT",
+        "AIR_SWS_TOT"
+    ];
+
+    const box = document.getElementById("result");
+    const button = document.getElementById("predictButton");
+
+    box.style.display = "block";
+
+    // Vérifier les champs vides
+    const missing = ids.filter(
+        id => document.getElementById(id).value.trim() === ""
+    );
+
+    if (missing.length > 0) {
+
+        box.textContent =
+            "Veuillez renseigner les cinq variables d'entrée.";
+
+        return;
+    }
+
+    // Construire les données JSON
+    const donnees = {};
+
+    for (let i = 0; i < ids.length; i++) {
+
+        const valeur = Number(
+            document.getElementById(ids[i]).value
+        );
+
+        if (!Number.isFinite(valeur)) {
+
+            box.textContent =
+                "Veuillez saisir des valeurs numériques valides.";
+
+            return;
+        }
+
+        donnees[variables[i]] = valeur;
+    }
+
+    button.disabled = true;
+    box.textContent = "Envoi des données au modèle Python...";
+
+    try {
+
+        const response = await fetch(API_URL + "/api/predict", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(donnees)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.erreur || "Erreur API");
+        }
+
+        // Historique insuffisant
+        if (data.statut === "attente") {
+
+            box.textContent =
+                "Observations reçues : " +
+                data.observations + " / " +
+                data.necessaires +
+                ". En attente de données supplémentaires.";
+
+            return;
+        }
+
+        // Prédiction réussie
+        if (data.statut === "succes") {
+
+            box.textContent =
+                "Prédiction réussie ! " +
+                "H₂S = " + Number(data.H2S).toFixed(5) +
+                " | SO₂ = " + Number(data.SO2).toFixed(5) +
+                " | Observations : " + data.observations + "/10";
+
+            // Recharger l'historique et les graphiques
+            await chargerHistorique();
+
+            return;
+        }
+
+        box.textContent = "Réponse API reçue.";
+
+    } catch (error) {
+
+        box.textContent = "Erreur : " + error.message;
+
+        console.error("Erreur prédiction :", error);
+
+    } finally {
+
+        button.disabled = false;
+    }
+}
+
+
+// ==========================================
+// 7. Initialisation du Dashboard
+// ==========================================
+
+async function initialiserDashboard() {
+
+    await verifierConnexion();
+    await chargerHistorique();
+
+}
+
+initialiserDashboard();
+
+</script>
+</body>
+</html>
